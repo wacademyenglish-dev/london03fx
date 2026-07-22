@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Episódio 03: The City Tour — WOLF LABS VIP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { neonCyan: '#00f0ff', neonRed: '#ff003c', darkBase: '#050505', textLight: '#e0e0e0', textMuted: '#888888' },
+                    fontFamily: { heading: ['Orbitron', 'sans-serif'], body: ['Rajdhani', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&family=Caveat:wght@600;700&display=swap');
+        body { background-color: #050505; color: #fff; overflow: hidden; background-image: url('bg_ep03.jpg'); background-size: cover; background-position: center; }
+        .overlay { position: fixed; inset: 0; background: linear-gradient(135deg, rgba(5,5,5,0.92) 0%, rgba(5,5,5,0.65) 50%, rgba(0,240,255,0.12) 100%); z-index: 0; }
+
+        .slide-panel { display: none; width: 100%; height: 100vh; position: absolute; top: 0; left: 0; align-items: center; justify-content: center; opacity: 0; transform: translateX(50px); transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); flex-direction: column; padding: 5.5rem 3rem 7rem; box-sizing: border-box; z-index: 1; }
+        .slide-panel.active { display: flex; opacity: 1; transform: translateX(0); z-index: 10; }
+        .slide-panel.prev { transform: translateX(-50px); }
+
+        .hud { position: fixed; top: 0; left: 0; width: 100%; z-index: 50; display: flex; justify-content: space-between; padding: 1.2rem 2.5rem; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,0.7), transparent); }
+        .footer-nav { position: fixed; bottom: 0; left: 0; width: 100%; z-index: 50; display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 2.5rem; background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); }
+        button { pointer-events: auto; }
+
+        /* Video */
+        .video-container { width: 100%; max-width: 950px; aspect-ratio: 16/9; border: 1px solid rgba(0,240,255,0.4); border-radius: 1.25rem; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.8), 0 0 40px rgba(0,240,255,0.08); background: #000; position: relative; }
+
+        /* Syntax Builder */
+        .word-chip { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.15); padding: 0.9rem 2rem; border-radius: 2rem; cursor: pointer; font-family: 'Orbitron', sans-serif; font-size: 1.4rem; backdrop-filter: blur(8px); transition: all 0.3s; letter-spacing: 0.05em; }
+        .word-chip:hover { background: #00f0ff; color: #000; transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,240,255,0.3); }
+        .drop-zone { min-height: 90px; min-width: 550px; border: 2px dashed rgba(255,255,255,0.2); border-radius: 1.5rem; display: flex; align-items: center; justify-content: center; gap: 0.75rem; padding: 1.25rem; margin: 0 auto; transition: all 0.4s; background: rgba(0,0,0,0.3); }
+        .drop-zone.success { border-color: #00f0ff; background: rgba(0,240,255,0.08); box-shadow: 0 0 40px rgba(0,240,255,0.15); }
+
+        /* Bug Hunt */
+        .bug-word { cursor: pointer; padding: 0.5rem 1.2rem; margin: 0 0.4rem; border-radius: 1rem; transition: all 0.2s; display: inline-block; }
+        .bug-word:hover { background: rgba(255,0,60,0.15); transform: scale(1.08); }
+        .bug-word.caught { color: #ff003c; text-decoration: line-through; text-shadow: 0 0 15px #ff003c; pointer-events: none; }
+        .bug-word.miss { color: #444; pointer-events: none; }
+
+        /* Hacker Messenger */
+        .hacker-box { background: rgba(0,12,12,0.92); border: 1px solid rgba(0,240,255,0.4); box-shadow: 0 0 40px rgba(0,240,255,0.1); backdrop-filter: blur(20px); border-radius: 1.25rem; padding: 3rem; width: 100%; max-width: 950px; text-align: left; margin: 0 auto; }
+        .hacker-msg { font-family: 'Courier New', monospace; color: #0f0; white-space: pre-wrap; border-left: 3px solid #0f0; padding-left: 1.5rem; margin-bottom: 2.5rem; font-size: 1.35rem; line-height: 1.7; }
+        .hacker-word { display: inline-block; background: rgba(0,255,0,0.04); border: 1px solid rgba(0,255,0,0.4); color: #0f0; padding: 0.7rem 1.4rem; margin: 0.4rem; cursor: pointer; font-family: 'Orbitron', sans-serif; font-size: 1.35rem; transition: all 0.2s; border-radius: 0.4rem; }
+        .hacker-word:hover { background: rgba(0,255,0,0.15); box-shadow: 0 0 12px rgba(0,255,0,0.3); transform: translateY(-2px); }
+        .drop-zone-hack { min-height: 80px; border: 1px dashed rgba(0,255,0,0.4); background: rgba(0,10,0,0.5); display: flex; gap: 0.5rem; padding: 1.25rem; align-items: center; flex-wrap: wrap; margin-bottom: 2rem; border-radius: 0.5rem; transition: all 0.3s; }
+
+        /* Scanner */
+        .scanner-card { border: 1px solid rgba(0,240,255,0.25); background: rgba(0,15,25,0.7); padding: 2.5rem; border-radius: 1.25rem; position: relative; overflow: hidden; width: 420px; text-align: left; backdrop-filter: blur(12px); }
+        .scanner-line { position: absolute; top: -10px; left: 0; right: 0; height: 2px; background: #00f0ff; box-shadow: 0 0 15px #00f0ff; animation: scan 2.5s ease-in-out infinite alternate; }
+        @keyframes scan { 0% { top: -10px; } 100% { top: 110%; } }
+        @keyframes sweep { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes spinRoulette { 0% { transform: rotate(0deg); } 100% { transform: rotate(var(--spin-deg)); } }
+        @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 20px rgba(0,240,255,0.3); } 50% { box-shadow: 0 0 40px rgba(0,240,255,0.6); } }
+        .tag-drop { width: 100%; height: 70px; border: 2px dashed rgba(0,240,255,0.25); display: flex; align-items: center; justify-content: center; font-family: 'Orbitron', sans-serif; color: rgba(255,255,255,0.25); margin-top: 1.5rem; background: rgba(0,0,0,0.3); border-radius: 0.5rem; font-size: 1.1rem; transition: all 0.3s; }
+        .tag-drag { background: linear-gradient(135deg, #ff003c, #cc0030); color: white; font-family: 'Orbitron', sans-serif; padding: 0.9rem 2.5rem; cursor: grab; box-shadow: 0 8px 25px rgba(255,0,60,0.3); font-weight: bold; display: inline-block; margin: 0.8rem; font-size: 1.6rem; border-radius: 0.75rem; transition: all 0.2s; }
+        .tag-drag:hover { transform: scale(1.08) translateY(-4px); box-shadow: 0 12px 30px rgba(255,0,60,0.5); }
+
+        /* Radar */
+        .radar-container { width: 320px; height: 320px; border-radius: 50%; border: 2px solid rgba(0,240,255,0.3); position: relative; margin: 0 auto; background: radial-gradient(circle, rgba(0,240,255,0.03) 0%, transparent 70%); box-shadow: 0 0 60px rgba(0,240,255,0.08), inset 0 0 40px rgba(0,240,255,0.05); display: flex; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .radar-ring { position: absolute; border-radius: 50%; border: 1px solid rgba(0,240,255,0.1); }
+        .radar-sweep { position: absolute; top: 50%; left: 50%; width: 160px; height: 160px; background: conic-gradient(from 0deg, transparent 70%, rgba(0,240,255,0.35) 100%); transform-origin: 0 0; animation: sweep 3s linear infinite; }
+        .radar-target { font-family: 'Orbitron', sans-serif; font-size: 1.8rem; color: white; text-shadow: 0 0 20px rgba(255,255,255,0.5); z-index: 5; background: rgba(0,0,0,0.7); padding: 0.6rem 1.8rem; border: 1px solid rgba(0,240,255,0.4); border-radius: 0.75rem; backdrop-filter: blur(8px); transition: all 0.5s; letter-spacing: 0.1em; }
+        .radar-target.locked { color: #00f0ff; border-color: #00f0ff; box-shadow: 0 0 30px rgba(0,240,255,0.5); }
+        .prep-btn { position: absolute; background: rgba(0,0,0,0.85); border: 2px solid rgba(0,240,255,0.3); color: #00f0ff; width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Orbitron', sans-serif; font-weight: bold; font-size: 1.5rem; cursor: pointer; pointer-events: auto; transition: all 0.3s; backdrop-filter: blur(8px); }
+        .prep-btn:hover { background: rgba(0,240,255,0.15); border-color: #00f0ff; box-shadow: 0 0 25px rgba(0,240,255,0.4); transform: scale(1.12); }
+        .prep-btn.correct { background: #00f0ff !important; color: #000 !important; border-color: #00f0ff !important; box-shadow: 0 0 30px rgba(0,240,255,0.6) !important; }
+        .prep-btn.wrong { border-color: #ff003c !important; color: #ff003c !important; }
+
+        /* Roulette */
+        .roulette-wheel { width: 380px; height: 380px; border-radius: 50%; position: relative; border: 3px solid rgba(0,240,255,0.4); box-shadow: 0 0 60px rgba(0,240,255,0.15), inset 0 0 40px rgba(0,0,0,0.5); overflow: hidden; margin: 0 auto; }
+        .roulette-segment { position: absolute; width: 50%; height: 50%; transform-origin: 100% 100%; clip-path: polygon(0 0, 100% 0, 100% 100%); display: flex; align-items: center; padding-left: 2rem; }
+        .roulette-pointer { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); z-index: 20; font-size: 2.5rem; color: #ff003c; filter: drop-shadow(0 4px 8px rgba(255,0,60,0.5)); }
+        .roulette-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 15; width: 90px; height: 90px; border-radius: 50%; background: linear-gradient(135deg, #ff003c, #cc0030); border: 3px solid rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center; cursor: pointer; font-family: 'Orbitron', sans-serif; font-size: 0.9rem; color: white; font-weight: bold; letter-spacing: 0.15em; box-shadow: 0 8px 30px rgba(255,0,60,0.4); transition: all 0.3s; }
+        .roulette-center:hover { transform: translate(-50%, -50%) scale(1.1); box-shadow: 0 12px 40px rgba(255,0,60,0.6); }
+
+        /* Chalkboard */
+        .chalkboard { background: linear-gradient(145deg, #1a2b22 0%, #152a1e 50%, #1d3025 100%); border: 14px solid #3e2723; border-radius: 0.75rem; box-shadow: inset 0 0 60px rgba(0,0,0,0.5), 0 25px 60px rgba(0,0,0,0.7), 0 0 0 2px rgba(255,255,255,0.05); position: relative; overflow: hidden; }
+        .chalkboard::before { content: ''; position: absolute; inset: 0; opacity: 0.08; background-image: url("data:image/svg+xml,%3Csvg width='6' height='6' viewBox='0 0 6 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.3'%3E%3Cpath d='M5 0h1L0 5V4zM6 5v1H5z'/%3E%3C/g%3E%3C/svg%3E"); pointer-events: none; }
+
+        /* Glass Card */
+        .glass-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(12px); border-radius: 1.5rem; transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; position: relative; }
+        .glass-card:hover { border-color: rgba(0,240,255,0.4); background: rgba(0,240,255,0.04); }
+        .glass-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 50%); pointer-events: none; }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+
+    <!-- HUD -->
+    <div class="hud">
+        <div class="flex items-center gap-4" style="pointer-events:none">
+            <div class="w-12 h-12 rounded-full border border-neonCyan/50 flex items-center justify-center bg-black/50 backdrop-blur-md"><i class="fa-solid fa-graduation-cap text-neonCyan text-lg"></i></div>
+            <div>
+                <p class="font-heading text-neonCyan text-[9px] tracking-[0.3em] uppercase mb-0.5 opacity-70">A1 · Module 1</p>
+                <p class="font-body text-white/90 font-bold tracking-widest text-base">London Series: Paula</p>
+            </div>
+        </div>
+        <div class="flex flex-col items-end" style="pointer-events:none">
+            <p class="font-heading text-neonCyan text-[9px] tracking-[0.3em] mb-1.5 uppercase opacity-70">Mission Progress</p>
+            <div class="w-56 h-1.5 bg-white/5 rounded-full overflow-hidden border border-white/10">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-neonCyan to-neonRed transition-all duration-700 ease-out w-0 rounded-full"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slides -->
+    <div id="slide-container" class="w-full h-full relative" style="z-index:1"></div>
+
+    <!-- Footer -->
+    <div class="footer-nav">
+        <div class="flex items-center gap-6">
+            <div class="font-heading text-4xl font-bold text-white/80 tracking-widest" id="slide-counter">01/25</div>
+            <div class="h-8 w-[1px] bg-white/10"></div>
+            <button onclick="toggleFullscreen()" class="text-white/20 hover:text-white/60 transition-colors"><i class="fa-solid fa-expand text-xl"></i></button>
+        </div>
+        <div class="flex gap-3">
+            <button onclick="prevSlide()" class="w-14 h-14 rounded-full border border-white/10 flex items-center justify-center text-white/40 hover:bg-white/5 hover:text-white transition-all backdrop-blur-md"><i class="fa-solid fa-chevron-left text-lg"></i></button>
+            <button onclick="nextSlide()" class="w-14 h-14 rounded-full bg-neonRed flex items-center justify-center text-white hover:brightness-110 transition-all hover:scale-105 shadow-[0_0_20px_rgba(255,0,60,0.25)]"><i class="fa-solid fa-chevron-right text-lg"></i></button>
+        </div>
+    </div>
+
+    <script>
+    // ─── Audio (feedback only, NO nav sounds) ───
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(freq, type='square', vol=0.08) {
+        if(audioCtx.state==='suspended') audioCtx.resume();
+        const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+        o.type=type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.35);
+        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+0.35);
+    }
+    function playSuccess() { playBeep(800,'sine',0.1); setTimeout(()=>playBeep(1200,'sine',0.1),140); }
+    function playError() { playBeep(180,'sawtooth',0.15); }
+
+    // ─── COMPONENTS ───
+
+    const C_TeacherGuide = () => `
+    <div class="text-center max-w-5xl mx-auto h-full flex flex-col justify-center">
+        <h1 class="text-[4.5rem] font-heading text-white mb-14 tracking-[0.08em] uppercase drop-shadow-2xl leading-none">Mission <span class="text-neonCyan">Briefing</span></h1>
+        <div class="glass-card p-14 text-left mx-auto w-full">
+            <div class="flex items-start gap-8 mb-14">
+                <div class="w-16 h-16 rounded-2xl bg-neonRed/10 border border-neonRed/20 flex items-center justify-center text-neonRed text-3xl shrink-0"><i class="fa-solid fa-crosshairs"></i></div>
+                <div>
+                    <h3 class="font-heading text-neonRed tracking-widest uppercase text-xl mb-3">Target</h3>
+                    <p class="font-body text-gray-300 text-[1.7rem] leading-relaxed">Prepositions of Place <span class="text-white font-bold">(IN, ON, AT)</span> + Adjectives <span class="text-white font-bold">(Big, Busy)</span></p>
+                </div>
+            </div>
+            <div class="flex items-start gap-8 mb-14">
+                <div class="w-16 h-16 rounded-2xl bg-neonCyan/10 border border-neonCyan/20 flex items-center justify-center text-neonCyan text-3xl shrink-0"><i class="fa-solid fa-comments"></i></div>
+                <div>
+                    <h3 class="font-heading text-neonCyan tracking-widest uppercase text-xl mb-3">Conversation First</h3>
+                    <p class="font-body text-gray-300 text-[1.7rem] leading-relaxed">Every activity ends with a <span class="text-neonCyan font-bold">speaking prompt</span>. Make your student read out loud.</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-8">
+                <div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/50 text-3xl shrink-0"><i class="fa-solid fa-film"></i></div>
+                <div>
+                    <h3 class="font-heading text-white/70 tracking-widest uppercase text-xl mb-3">Video</h3>
+                    <p class="font-body text-gray-300 text-[1.7rem] leading-relaxed">Paula's London to Edinburgh Challenge (BBC Learning English)</p>
+                </div>
+            </div>
+        </div>
+    </div>`;
+
+    const C_Title = () => `
+    <div class="text-center relative flex flex-col items-center justify-center h-full w-full">
+        <div class="flex items-center gap-3 mb-14 opacity-60">
+            <div class="w-2 h-2 bg-neonCyan rounded-full"></div>
+            <p class="font-heading text-neonCyan tracking-[0.6em] uppercase text-sm font-bold">WOLF LABS</p>
+            <div class="w-2 h-2 bg-neonCyan rounded-full"></div>
+        </div>
+        <h1 class="text-[90px] font-heading text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-gray-500 mb-3 uppercase tracking-[0.08em] leading-none">THE CITY</h1>
+        <h1 class="text-[72px] font-heading text-transparent bg-clip-text bg-gradient-to-r from-neonCyan to-neonRed mb-14 uppercase tracking-[0.15em] leading-none">TOUR</h1>
+        <p class="font-body text-2xl text-gray-500 tracking-[0.3em] uppercase">Episode 03 · London Series</p>
+    </div>`;
+
+    // ── NEW: Personal Speaking Starter (Page 03) ──
+    const C_PersonalSpeaking = () => `
+    <div class="text-center w-full max-w-6xl mx-auto h-full flex flex-col justify-center items-center">
+        <div class="inline-flex items-center gap-3 border border-neonCyan/30 text-neonCyan px-7 py-2.5 rounded-full font-heading text-sm tracking-widest uppercase mb-10 bg-neonCyan/5"><i class="fa-solid fa-microphone"></i> Speaking Warm-Up</div>
+        <h2 class="text-[3.5rem] font-heading text-white mb-14 drop-shadow-lg leading-tight">Tell me about <span class="text-neonCyan">YOUR</span> city</h2>
+        <div class="chalkboard w-full max-w-[850px] p-14 flex flex-col justify-center items-center" style="min-height:380px">
+            <div class="space-y-8 relative z-10 w-full text-center">
+                <p class="text-[3.5rem] text-white/90 leading-snug" style="font-family:'Caveat',cursive">"My city is ________."</p>
+                <p class="text-[3.5rem] text-white/90 leading-snug" style="font-family:'Caveat',cursive">"It is big / small / busy / quiet."</p>
+                <p class="text-[3.5rem] text-white/90 leading-snug" style="font-family:'Caveat',cursive">"I like it because ________."</p>
+            </div>
+        </div>
+        <p class="text-lg text-gray-500 mt-8 font-body tracking-wider"><i class="fa-solid fa-lightbulb text-yellow-500/60 mr-2"></i> Encourage your student to use adjectives: big, small, busy, quiet, beautiful…</p>
+    </div>`;
+
+    // Video (direct iframe — works on file:// and http://)
+    const C_Video = (id, start, end, label, q) => `
+    <div class="text-center w-full max-w-6xl mx-auto h-full flex flex-col justify-center items-center">
+        <div class="inline-flex items-center gap-3 border border-white/15 text-white/70 px-7 py-2.5 rounded-full font-heading text-xs tracking-widest uppercase mb-8 bg-white/5 backdrop-blur-sm"><i class="fa-solid fa-play"></i> ${label}</div>
+        <h2 class="text-[3rem] font-heading text-white mb-10 drop-shadow-lg">${q}</h2>
+        <div class="video-container mx-auto">
+            <iframe src="https://www.youtube.com/embed/${id}?start=${start}&end=${end}&rel=0&modestbranding=1" class="w-full h-full absolute inset-0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+    </div>`;
+
+    // Options (Expanding Glass Cards)
+    const C_Options = (q, opts, correctIdx) => `
+    <div class="text-center w-full max-w-6xl mx-auto h-full flex flex-col justify-center">
+        <h2 class="text-[3rem] font-heading text-textLight mb-16 drop-shadow-lg">${q}</h2>
+        <div class="flex flex-col md:flex-row gap-6 justify-center items-stretch" style="height:220px">
+            ${opts.map((o, i) => `
+            <div class="group relative flex-1 glass-card cursor-pointer hover:flex-[1.4] hover:border-neonCyan/40" onclick="checkAnswerCard(this, ${i === correctIdx})">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                <div class="absolute inset-0 flex items-center justify-center p-8">
+                    <span class="text-3xl font-body text-white tracking-wide transition-all duration-300 group-hover:scale-105 group-hover:text-neonCyan text-center">${o}</span>
+                </div>
+                <div class="absolute top-5 left-5 w-10 h-10 rounded-full border border-white/15 flex items-center justify-center font-heading text-lg text-white/40 group-hover:border-neonCyan/50 group-hover:text-neonCyan transition-all">${String.fromCharCode(65+i)}</div>
+                <div class="feedback-overlay absolute inset-0 hidden items-center justify-center backdrop-blur-md z-10">
+                    <i class="feedback-icon fa-solid text-5xl"></i>
+                </div>
+            </div>`).join('')}
+        </div>
+    </div>`;
+
+    // Vocab
+    const C_Vocab = (title, icon, items) => `
+    <div class="text-center w-full max-w-5xl mx-auto h-full flex flex-col justify-center">
+        <div class="inline-flex items-center gap-3 border border-neonCyan/25 text-neonCyan px-7 py-2.5 rounded-full font-heading text-sm tracking-widest uppercase mb-10 bg-neonCyan/5 mx-auto"><i class="fa-solid ${icon}"></i> Database</div>
+        <h2 class="text-[3.5rem] font-heading text-textLight mb-14">${title}</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-left w-full">
+            ${items.map(item => `
+            <div class="glass-card p-8 flex items-center gap-6 group hover:translate-x-1">
+                <div class="w-12 h-12 rounded-xl bg-neonCyan/10 flex items-center justify-center text-neonCyan group-hover:bg-neonCyan group-hover:text-black transition-all"><i class="fa-solid fa-chevron-right text-lg"></i></div>
+                <p class="font-body text-3xl text-white tracking-wide">${item}</p>
+            </div>`).join('')}
+        </div>
+    </div>`;
+
+    // Scanner + Follow-up Speaking Questions
+    const C_CityScanner = () => `
+    <div class="text-center w-full max-w-6xl mx-auto h-full flex flex-col justify-center items-center">
+        <div class="inline-flex items-center gap-3 border border-neonCyan/25 text-neonCyan px-7 py-2.5 rounded-full font-heading text-sm tracking-widest uppercase mb-4 bg-neonCyan/5"><i class="fa-solid fa-satellite-dish"></i> City Scanner</div>
+        <p class="text-lg text-gray-400 mb-6 font-body tracking-wider">Drag the correct tag, then answer the follow-up questions!</p>
+        <div class="flex gap-6 mb-6 justify-center w-full">
+            <div class="scanner-card" style="width:380px"><div class="scanner-line"></div>
+                <h3 class="text-neonCyan font-bold text-xl mb-3 font-heading"><i class="fa-solid fa-expand mr-2"></i> Size</h3>
+                <p class="text-gray-300 text-lg font-body leading-relaxed">London is a massive city with millions of people.</p>
+                <div class="tag-drop" ondragover="allowDrop(event)" ondrop="dropTag(event,'BIG',this)" style="height:60px">DROP TAG</div>
+            </div>
+            <div class="scanner-card" style="width:380px"><div class="scanner-line" style="animation-delay:1.2s"></div>
+                <h3 class="text-neonRed font-bold text-xl mb-3 font-heading"><i class="fa-solid fa-users mr-2"></i> Traffic</h3>
+                <p class="text-gray-300 text-lg font-body leading-relaxed">Streets are full of cars and people. Never stops.</p>
+                <div class="tag-drop" ondragover="allowDrop(event)" ondrop="dropTag(event,'BUSY',this)" style="height:60px">DROP TAG</div>
+            </div>
+        </div>
+        <div class="flex gap-4 justify-center mb-6" id="scanner-tags">
+            <div class="tag-drag" draggable="true" ondragstart="dragTag(event)" id="tag-busy" data-tag="BUSY">BUSY</div>
+            <div class="tag-drag" draggable="true" ondragstart="dragTag(event)" id="tag-big" data-tag="BIG">BIG</div>
+        </div>
+        <!-- Follow-up Speaking Questions (hidden until both tags placed) -->
+        <div id="scanner-followup" class="hidden w-full max-w-[800px]" style="animation:fadeSlideUp 0.6s ease-out">
+            <div class="chalkboard p-8 w-full">
+                <p class="font-heading text-neonCyan text-sm tracking-widest uppercase mb-5 relative z-10"><i class="fa-solid fa-microphone mr-2"></i> Now ask your student:</p>
+                <div class="space-y-5 relative z-10 text-center">
+                    <p class="text-[2.8rem] text-white/90 leading-snug" style="font-family:'Caveat',cursive">"Is YOUR city big or small?"</p>
+                    <p class="text-[2.8rem] text-white/90 leading-snug" style="font-family:'Caveat',cursive">"Are you busy today?"</p>
+                </div>
+            </div>
+        </div>
+    </div>`;
+
+    // ── Conversation Roulette (with elimination + counter + varied questions) ──
+    const C_ConversationRoulette = () => `
+    <div class="text-center w-full max-w-7xl mx-auto h-full flex flex-col justify-center">
+        <div class="inline-flex items-center gap-3 border border-neonRed/30 text-neonRed px-7 py-2.5 rounded-full font-heading text-sm tracking-widest uppercase mb-3 bg-neonRed/5 mx-auto"><i class="fa-solid fa-shuffle"></i> Conversation Roulette</div>
+        <p class="font-heading text-neonCyan text-sm tracking-widest mb-6" id="roulette-counter">QUESTIONS REMAINING: 6</p>
+        <div class="flex flex-col lg:flex-row gap-10 items-center justify-center">
+            <!-- Wheel -->
+            <div class="relative" style="width:380px;height:420px">
+                <div class="roulette-pointer"><i class="fa-solid fa-caret-down"></i></div>
+                <div class="roulette-wheel" id="roulette-wheel">
+                    <svg viewBox="0 0 380 380" class="w-full h-full" id="roulette-svg"></svg>
+                </div>
+                <div class="roulette-center" onclick="spinRoulette()" id="spin-btn">SPIN</div>
+            </div>
+            <!-- Result -->
+            <div id="roulette-result" class="hidden lg:w-[440px] flex-col items-center justify-center glass-card p-10 text-center" style="min-height:380px;animation:fadeSlideUp 0.6s ease-out">
+                <div class="w-16 h-16 rounded-full bg-neonCyan/10 border border-neonCyan/30 flex items-center justify-center mx-auto mb-5"><i class="fa-solid fa-microphone text-neonCyan text-3xl"></i></div>
+                <p id="roulette-type" class="text-lg text-neonCyan font-heading tracking-widest uppercase mb-3"></p>
+                <p id="roulette-question" class="text-[2.2rem] text-gray-300 font-body mb-4 leading-tight"></p>
+                <div class="chalkboard w-full p-6 mb-5" style="min-height:100px">
+                    <p id="roulette-sentence" class="text-[2.8rem] text-white/90 leading-snug relative z-10" style="font-family:'Caveat',cursive"></p>
+                </div>
+                <button class="px-7 py-3 bg-neonCyan/10 border border-neonCyan/30 text-neonCyan rounded-full font-heading text-sm tracking-widest hover:bg-neonCyan hover:text-black transition-all" onclick="spinRoulette()" id="spin-again-btn"><i class="fa-solid fa-rotate-right mr-2"></i> NEXT QUESTION</button>
+            </div>
+        </div>
+    </div>`;
+
+    // ── EXPANDED: Radar Lock (3 Rounds) ──
+    const C_RadarLock = () => `
+    <div class="text-center w-full max-w-7xl mx-auto h-full flex flex-col justify-center">
+        <div class="inline-flex items-center gap-3 border border-neonRed/30 text-neonRed px-7 py-2.5 rounded-full font-heading text-sm tracking-widest uppercase mb-4 bg-neonRed/5 mx-auto"><i class="fa-solid fa-crosshairs"></i> Radar Lock</div>
+        <p class="text-lg text-gray-400 mb-2 font-body tracking-wider">Select the correct preposition to lock the target</p>
+        <p class="font-heading text-neonCyan text-sm tracking-widest mb-8" id="radar-round-label">ROUND 1 / 3</p>
+        <div class="flex flex-col lg:flex-row gap-8 items-center justify-center w-full">
+            <div class="flex-1 flex justify-center items-center">
+                <div class="relative" style="width:500px;height:400px;display:flex;align-items:center;justify-content:center">
+                    <div class="radar-container" id="radar-container">
+                        <div class="radar-ring" style="width:80%;height:80%;top:10%;left:10%"></div>
+                        <div class="radar-ring" style="width:55%;height:55%;top:22.5%;left:22.5%"></div>
+                        <div class="radar-ring" style="width:30%;height:30%;top:35%;left:35%"></div>
+                        <div class="radar-sweep"></div>
+                        <div class="radar-target" id="radar-target">A BRIDGE</div>
+                    </div>
+                    <button class="prep-btn" style="top:20px;left:calc(50% - 40px)" onclick="checkRadarMulti('IN',this)" id="rbtn-in">IN</button>
+                    <button class="prep-btn" style="bottom:20px;left:40px" onclick="checkRadarMulti('ON',this)" id="rbtn-on">ON</button>
+                    <button class="prep-btn" style="bottom:20px;right:40px" onclick="checkRadarMulti('AT',this)" id="rbtn-at">AT</button>
+                </div>
+            </div>
+            <div id="radar-speak-area" class="hidden lg:w-[400px] flex-col items-center justify-center glass-card p-10 text-center" style="min-height:320px;animation:fadeSlideUp 0.5s ease-out">
+                <div class="w-16 h-16 rounded-full bg-neonRed/10 border border-neonRed/30 flex items-center justify-center mx-auto mb-6"><i class="fa-solid fa-microphone text-neonRed text-3xl"></i></div>
+                <p class="text-2xl text-gray-400 font-body mb-3 tracking-wider uppercase">Say it:</p>
+                <p id="radar-speak-text" class="text-[2.8rem] text-white font-body font-bold leading-tight"></p>
+                <button class="mt-6 px-7 py-3 bg-neonCyan/10 border border-neonCyan/30 text-neonCyan rounded-full font-heading text-sm tracking-widest hover:bg-neonCyan hover:text-black transition-all" onclick="nextRadarRound()" id="radar-next-btn">NEXT TARGET <i class="fa-solid fa-chevron-right ml-2"></i></button>
+            </div>
+        </div>
+    </div>`;
+
+    // Speaking Hub (Chalkboard)
+    const C_SpeakingHub = (q, starters) => `
+    <div class="text-center w-full max-w-6xl mx-auto h-full flex flex-col justify-center items-center">
+        <div class="inline-flex items-center gap-3 border border-neonCyan/25 text-neonCyan px-7 py-2.5 rounded-full font-heading text-sm tracking-widest uppercase mb-10 bg-neonCyan/5"><i class="fa-solid fa-microphone"></i> Speaking Hub</div>
+        <h2 class="text-[3rem] font-heading text-textLight mb-10 drop-shadow-lg">${q}</h2>
+        <div class="chalkboard w-full max-w-[850px] flex flex-col justify-center items-center p-14" style="min-height:340px">
+            <div class="space-y-8 relative z-10 w-full text-center">
+                ${starters.map(s => `<p class="text-[3.5rem] text-white/90 leading-snug" style="font-family:'Caveat',cursive">"${s}"</p>`).join('')}
+            </div>
+        </div>
+    </div>`;
+
+    // Syntax Builder
+    const C_Syntax = (title, sentence, words) => `
+    <div class="text-center w-full max-w-5xl mx-auto h-full flex flex-col justify-center">
+        <div class="inline-flex items-center gap-3 border border-neonCyan/25 text-neonCyan px-7 py-2.5 rounded-full font-heading text-sm tracking-widest uppercase mb-10 bg-neonCyan/5 mx-auto"><i class="fa-solid fa-code"></i> Syntax Builder</div>
+        <h2 class="text-[3rem] font-heading text-textLight mb-16">${title}</h2>
+        <div class="drop-zone mb-12" id="dz_${Math.random().toString(36).substr(2,6)}" data-target="${sentence}"></div>
+        <div class="flex gap-5 justify-center flex-wrap">
+            ${words.map(w => `<button class="word-chip" onclick="moveSyntaxWord(this, this.parentElement.previousElementSibling.id)">${w}</button>`).join('')}
+        </div>
+    </div>`;
+
+    // Hacker Messenger
+    const C_HackerMessenger = () => `
+    <div class="text-center w-full max-w-5xl mx-auto h-full flex flex-col justify-center">
+        <div class="inline-flex items-center gap-3 border border-green-500/30 text-green-400 px-7 py-2.5 rounded-full font-heading text-sm tracking-widest uppercase mb-8 bg-green-500/5 mx-auto"><i class="fa-solid fa-terminal"></i> Decrypt Signal</div>
+        <div class="hacker-box">
+            <div class="hacker-msg">> INCOMING TRANSMISSION...\n> SOURCE: PAULA\n> CONTENT: "I am in Hyde Park. And now I am..."</div>
+            <p class="text-left text-green-400 font-heading mb-3 text-sm tracking-widest uppercase">Construct the response:</p>
+            <div class="drop-zone-hack" id="hack-dz" data-target="She is AT the shops"></div>
+            <div class="flex gap-3 justify-center flex-wrap mt-6" id="hack-words">
+                <div class="hacker-word" onclick="moveHackerWord(this,'hack-dz')">AT</div>
+                <div class="hacker-word" onclick="moveHackerWord(this,'hack-dz')">She</div>
+                <div class="hacker-word" onclick="moveHackerWord(this,'hack-dz')">the</div>
+                <div class="hacker-word" onclick="moveHackerWord(this,'hack-dz')">shops</div>
+                <div class="hacker-word" onclick="moveHackerWord(this,'hack-dz')">is</div>
+            </div>
+        </div>
+    </div>`;
+
+    // Bug Hunt
+    const C_BugHunt = (title, words, correctIdx) => `
+    <div class="text-center w-full max-w-5xl mx-auto h-full flex flex-col justify-center">
+        <div class="inline-flex items-center gap-3 border border-neonRed/25 text-neonRed px-7 py-2.5 rounded-full font-heading text-sm tracking-widest uppercase mb-10 bg-neonRed/5 mx-auto"><i class="fa-solid fa-bug"></i> Bug Hunt</div>
+        <h2 class="text-[3rem] font-heading text-textLight mb-16">${title}</h2>
+        <div class="glass-card p-16 text-[3.5rem] leading-relaxed mx-auto text-center">
+            ${words.map((w, i) => `<span class="bug-word" onclick="catchBug(this, ${i === correctIdx})">${w}</span>`).join(' ')}
+        </div>
+    </div>`;
+
+    // Phone Sim
+    const C_PhoneSim = () => `
+    <div class="text-center w-full max-w-6xl mx-auto h-full flex flex-col justify-center items-center">
+        <div class="inline-flex items-center gap-3 border border-neonRed/25 text-neonRed px-7 py-2.5 rounded-full font-heading text-sm tracking-widest uppercase mb-6 bg-neonRed/5 animate-pulse"><i class="fa-solid fa-mobile-screen"></i> Chat Simulator</div>
+        <div class="w-[400px] bg-black border-[10px] border-gray-800 rounded-[2.5rem] relative overflow-hidden flex flex-col shadow-[0_30px_60px_rgba(0,0,0,0.7)]" style="height:70vh">
+            <div class="bg-gray-900 text-white p-4 pt-8 text-center font-heading border-b border-gray-800">
+                <div class="w-14 h-14 bg-neonRed rounded-full mx-auto mb-2 flex items-center justify-center text-2xl shadow-[0_0_12px_rgba(255,0,60,0.4)]"><i class="fa-solid fa-user"></i></div>
+                <span class="text-sm tracking-widest">Paula</span>
+            </div>
+            <div class="flex-1 bg-gray-950 p-5 flex flex-col gap-5 overflow-y-auto" id="chat-messages">
+                <div class="bg-gray-800 text-white p-4 rounded-2xl rounded-tl-sm self-start max-w-[85%] text-xl font-body">Hello! London is amazing! 🤩</div>
+            </div>
+            <div class="bg-gray-900 p-4 border-t border-gray-800 flex gap-2 flex-col" id="chat-options">
+                <button class="bg-neonRed text-white px-5 py-3 rounded-full font-body text-lg w-full hover:bg-red-600 transition-colors" onclick="sendChat(this,1)">Where are you? 📍</button>
+            </div>
+        </div>
+    </div>`;
+
+    // Final
+    const C_Final = () => `
+    <div class="text-center h-full flex flex-col justify-center items-center">
+        <i class="fa-solid fa-shield-halved text-[160px] text-neonCyan mb-14 drop-shadow-[0_0_60px_rgba(0,240,255,0.5)] animate-pulse"></i>
+        <h1 class="text-[5rem] font-heading text-white mb-6 uppercase tracking-[0.15em] leading-none">Masterclass<br><span class="text-neonCyan">Complete</span></h1>
+        <p class="text-3xl font-body text-gray-400 mb-16 tracking-wider">IN · ON · AT — Mastered!</p>
+        <button class="bg-black border-2 border-neonCyan text-neonCyan font-heading font-bold px-14 py-5 rounded-full text-2xl tracking-[0.15em] shadow-[0_0_30px_rgba(0,240,255,0.2)] hover:bg-neonCyan hover:text-black transition-all duration-300">OPEN HOMEWORK</button>
+    </div>`;
+
+    // ─── SLIDE ORDER (25 slides) ───
+    const slides = [
+        /* 01 */ C_TeacherGuide(),
+        /* 02 */ C_Title(),
+        /* 03 */ C_PersonalSpeaking(),
+        /* 04 */ C_Video("4SHGkvbva3I", 25, 52, "Video 1 · Intro", "Is Paula still in London?"),
+        /* 05 */ C_Options("Is Paula still in London?", ["Yes, she is!", "No, she's in Edinburgh."], 0),
+        /* 06 */ C_Vocab("Vocabulary", "fa-city", ["<span class='text-neonCyan font-bold'>Big</span> = Large, massive", "<span class='text-neonCyan font-bold'>Busy</span> = A lot of people and cars"]),
+        /* 07 */ C_CityScanner(),
+        /* 08 */ C_Video("4SHGkvbva3I", 56, 84, "Video 2 · Big & Busy", "How does Paula describe London?"),
+        /* 09 */ C_SpeakingHub("How is London?", ["London is BIG.", "London is very BUSY."]),
+        /* 10 */ C_Vocab("Grammar: Prepositions", "fa-map-pin", ["<span class='text-neonCyan font-bold'>IN</span> = Inside a place (in the park)", "<span class='text-neonCyan font-bold'>ON</span> = On a surface (on a bridge)", "<span class='text-neonRed font-bold'>AT</span> = At a specific point (at the shops)"]),
+        /* 11 */ C_Video("4SHGkvbva3I", 94, 124, "Video 3 · The Tour", "Where does Paula go?"),
+        /* 12 */ C_ConversationRoulette(),
+        /* 13 */ C_Syntax("Build the sentence:", "I am in Hyde Park", ["in", "I", "Hyde", "am", "Park"]),
+        /* 14 */ C_Video("4SHGkvbva3I", 162, 180, "Video 4 · Paula's Pictures", "What does Paula show?"),
+        /* 15 */ C_Options("What does she say about the bridge?", ["I'm ON a bridge.", "I'm AT a bridge."], 0),
+        /* 16 */ C_RadarLock(),
+        /* 17 */ C_SpeakingHub("Where is Paula?", ["She is IN Hyde Park.", "She is ON a bridge.", "She is AT the shops."]),
+        /* 18 */ C_Video("4SHGkvbva3I", 180, 204, "Video 5 · What's Next?", "Where is Paula going next?"),
+        /* 19 */ C_Options("Where is Paula going next?", ["Manchester!", "Edinburgh!"], 0),
+        /* 20 */ C_Syntax("Build the sentence:", "She is going by bus", ["bus", "is", "going", "She", "by"]),
+        /* 21 */ C_HackerMessenger(),
+        /* 22 */ C_SpeakingHub("Full Recap: Paula's Trip", ["She is IN London.", "She is AT the shops.", "She is ON a bridge.", "She is going to Manchester."]),
+        /* 23 */ C_BugHunt("Find the mistake:", ["I", "am", "in", "a", "bridge."], 2),
+        /* 24 */ C_PhoneSim(),
+        /* 25 */ C_Final()
+    ];
+
+    // ─── NAVIGATION ───
+    let currentSlide = 0;
+    const container = document.getElementById('slide-container');
+
+    function init() {
+        slides.forEach((html, i) => {
+            const div = document.createElement('div');
+            div.className = `slide-panel ${i === 0 ? 'active' : ''}`;
+            div.innerHTML = html;
+            div.id = `slide-${i}`;
+            container.appendChild(div);
+        });
+        updateHUD();
+        initRoulette();
+    }
+
+    function nextSlide() {
+        if (currentSlide < slides.length - 1) {
+            document.getElementById(`slide-${currentSlide}`).classList.remove('active');
+            document.getElementById(`slide-${currentSlide}`).classList.add('prev');
+            currentSlide++;
+            document.getElementById(`slide-${currentSlide}`).classList.add('active');
+            updateHUD();
+        }
+    }
+    function prevSlide() {
+        if (currentSlide > 0) {
+            document.getElementById(`slide-${currentSlide}`).classList.remove('active');
+            currentSlide--;
+            document.getElementById(`slide-${currentSlide}`).classList.remove('prev');
+            document.getElementById(`slide-${currentSlide}`).classList.add('active');
+            updateHUD();
+        }
+    }
+    function updateHUD() {
+        const pct = ((currentSlide + 1) / slides.length) * 100;
+        document.getElementById('progress-bar').style.width = `${pct}%`;
+        document.getElementById('slide-counter').innerText = `${String(currentSlide + 1).padStart(2, '0')}/${slides.length}`;
+    }
+    function toggleFullscreen() {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else if (document.exitFullscreen) document.exitFullscreen();
+    }
+
+    // ─── OPTIONS LOGIC ───
+    function checkAnswerCard(card, isCorrect) {
+        const parent = card.parentElement;
+        if (parent.classList.contains('answered')) return;
+        parent.classList.add('answered');
+        const overlay = card.querySelector('.feedback-overlay');
+        const icon = overlay.querySelector('.feedback-icon');
+        overlay.classList.remove('hidden'); overlay.classList.add('flex');
+        if (isCorrect) {
+            card.style.borderColor = '#00f0ff'; card.style.background = 'rgba(0,240,255,0.12)';
+            overlay.style.background = 'rgba(0,240,255,0.08)';
+            icon.classList.add('fa-check', 'text-neonCyan'); playSuccess();
+        } else {
+            card.style.borderColor = '#ff003c'; card.style.background = 'rgba(255,0,60,0.12)';
+            overlay.style.background = 'rgba(255,0,60,0.08)';
+            icon.classList.add('fa-xmark', 'text-neonRed'); playError();
+            setTimeout(() => {
+                Array.from(parent.children).forEach(c => {
+                    if (c.getAttribute('onclick') && c.getAttribute('onclick').includes('true')) {
+                        const co = c.querySelector('.feedback-overlay'), ci = co.querySelector('.feedback-icon');
+                        c.style.borderColor = '#00f0ff'; c.style.background = 'rgba(0,240,255,0.12)';
+                        co.classList.remove('hidden'); co.classList.add('flex');
+                        ci.classList.add('fa-check', 'text-neonCyan');
+                    }
+                });
+            }, 800);
+        }
+    }
+
+    // ─── SYNTAX ───
+    function moveSyntaxWord(btn, dzId) {
+        const dz = document.getElementById(dzId);
+        if (btn.parentElement === dz) dz.nextElementSibling.appendChild(btn);
+        else dz.appendChild(btn);
+        checkSyntax(dz);
+    }
+    function checkSyntax(dz) {
+        const cur = Array.from(dz.children).map(c => c.innerText).join(' ');
+        if (cur === dz.dataset.target) { dz.classList.add('success'); playSuccess(); }
+        else dz.classList.remove('success');
+    }
+
+    // ─── BUG HUNT ───
+    function catchBug(el, ok) {
+        if (ok) { el.classList.add('caught'); playSuccess(); }
+        else { el.classList.add('miss'); playError(); }
+    }
+
+    // ─── SCANNER (with follow-up) ───
+    let scannerTagsPlaced = 0;
+    function allowDrop(ev) { ev.preventDefault(); }
+    function dragTag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+    function dropTag(ev, tag, dz) {
+        ev.preventDefault();
+        const el = document.getElementById(ev.dataTransfer.getData("text"));
+        if (el.dataset.tag === tag) {
+            dz.innerHTML = ''; dz.appendChild(el); el.draggable = false;
+            dz.style.borderColor = '#00f0ff'; dz.style.background = 'rgba(0,240,255,0.08)';
+            playSuccess();
+            scannerTagsPlaced++;
+            if (scannerTagsPlaced >= 2) {
+                setTimeout(() => {
+                    const fu = document.getElementById('scanner-followup');
+                    if (fu) {
+                        fu.classList.remove('hidden');
+                        fu.style.animation = 'none';
+                        void fu.offsetHeight;
+                        fu.style.animation = 'fadeSlideUp 0.6s ease-out';
+                    }
+                }, 500);
+            }
+        } else playError();
+    }
+
+    // ─── CONVERSATION ROULETTE (with elimination + varied questions) ───
+    const rouletteItems = [
+        { icon: '🏛️', place: 'Hyde Park', prep: 'IN', color: '#00f0ff', type: 'Say the sentence', question: 'Where is Paula?', answer: '"She is IN Hyde Park."' },
+        { icon: '🌉', place: 'a bridge', prep: 'ON', color: '#ff003c', type: 'Say the sentence', question: 'Where is Paula now?', answer: '"She is ON a bridge."' },
+        { icon: '🛍️', place: 'the shops', prep: 'AT', color: '#fbbf24', type: 'Answer the question', question: 'Where is Paula shopping?', answer: '"She is AT the shops."' },
+        { icon: '🍽️', place: 'a restaurant', prep: 'AT', color: '#a78bfa', type: 'Answer the question', question: 'Is Paula IN or AT a restaurant?', answer: '"She is AT a restaurant."' },
+        { icon: '🏙️', place: 'London', prep: 'IN', color: '#34d399', type: 'Your turn!', question: 'Are YOU in a big city right now?', answer: '"I am IN ________."' },
+        { icon: '🚌', place: 'the bus stop', prep: 'AT', color: '#f97316', type: 'Your turn!', question: 'Where do you wait for the bus?', answer: '"I am AT the bus stop."' }
+    ];
+    let rouletteAvailable = [];
+    let rouletteSpinning = false;
+
+    function initRoulette() {
+        rouletteAvailable = [...Array(rouletteItems.length).keys()];
+        drawRoulette();
+    }
+
+    function drawRoulette() {
+        const svg = document.getElementById('roulette-svg');
+        if (!svg) return;
+        svg.innerHTML = '';
+        const items = rouletteAvailable.map(i => rouletteItems[i]);
+        const n = items.length;
+        if (n === 0) return;
+        const anglePerSlice = 360 / n, r = 190, cx = 190, cy = 190;
+        items.forEach((item, i) => {
+            const startAngle = i * anglePerSlice - 90;
+            const endAngle = startAngle + anglePerSlice;
+            const x1 = cx + r * Math.cos(startAngle * Math.PI / 180);
+            const y1 = cy + r * Math.sin(startAngle * Math.PI / 180);
+            const x2 = cx + r * Math.cos(endAngle * Math.PI / 180);
+            const y2 = cy + r * Math.sin(endAngle * Math.PI / 180);
+            const largeArc = anglePerSlice > 180 ? 1 : 0;
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', `M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${largeArc},1 ${x2},${y2} Z`);
+            path.setAttribute('fill', item.color + '25');
+            path.setAttribute('stroke', item.color + '60');
+            path.setAttribute('stroke-width', '1.5');
+            svg.appendChild(path);
+            const midAngle = (startAngle + endAngle) / 2;
+            const tx = cx + r * 0.58 * Math.cos(midAngle * Math.PI / 180);
+            const ty = cy + r * 0.58 * Math.sin(midAngle * Math.PI / 180);
+            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            text.setAttribute('x', tx); text.setAttribute('y', ty);
+            text.setAttribute('text-anchor', 'middle'); text.setAttribute('dominant-baseline', 'middle');
+            text.setAttribute('font-size', n <= 3 ? '36' : '28'); text.setAttribute('fill', 'white');
+            text.textContent = item.icon;
+            svg.appendChild(text);
+            const lx = cx + r * 0.58 * Math.cos(midAngle * Math.PI / 180);
+            const ly = cy + r * 0.58 * Math.sin(midAngle * Math.PI / 180) + (n <= 3 ? 28 : 22);
+            const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            label.setAttribute('x', lx); label.setAttribute('y', ly);
+            label.setAttribute('text-anchor', 'middle'); label.setAttribute('dominant-baseline', 'middle');
+            label.setAttribute('font-size', n <= 3 ? '13' : '10'); label.setAttribute('fill', 'rgba(255,255,255,0.8)');
+            label.setAttribute('font-family', 'Orbitron, sans-serif');
+            label.textContent = item.place.toUpperCase();
+            svg.appendChild(label);
+        });
+        // Update counter
+        const counter = document.getElementById('roulette-counter');
+        if (counter) counter.textContent = `QUESTIONS REMAINING: ${n}`;
+    }
+
+    function spinRoulette() {
+        if (rouletteSpinning || rouletteAvailable.length === 0) return;
+        rouletteSpinning = true;
+        const svg = document.getElementById('roulette-svg');
+        const n = rouletteAvailable.length;
+        const extraSpins = 4 + Math.floor(Math.random() * 3);
+        const localWinIdx = Math.floor(Math.random() * n);
+        const anglePerSlice = 360 / n;
+        const targetAngle = extraSpins * 360 + (360 - localWinIdx * anglePerSlice - anglePerSlice / 2);
+        svg.style.transition = 'transform 3.5s cubic-bezier(0.17, 0.67, 0.12, 0.99)';
+        const currentRotation = parseFloat(svg.dataset.rotation || 0);
+        const newRotation = currentRotation + targetAngle;
+        svg.dataset.rotation = newRotation;
+        svg.style.transform = `rotate(${newRotation}deg)`;
+        document.getElementById('spin-btn').style.pointerEvents = 'none';
+        document.getElementById('spin-btn').textContent = '...';
+
+        setTimeout(() => {
+            rouletteSpinning = false;
+            const globalIdx = rouletteAvailable[localWinIdx];
+            const item = rouletteItems[globalIdx];
+            // Show result
+            document.getElementById('roulette-type').textContent = item.type;
+            document.getElementById('roulette-type').style.color = item.color;
+            document.getElementById('roulette-question').textContent = item.question;
+            document.getElementById('roulette-sentence').innerHTML = item.answer;
+            const resultEl = document.getElementById('roulette-result');
+            resultEl.classList.remove('hidden'); resultEl.classList.add('flex');
+            resultEl.style.animation = 'none';
+            void resultEl.offsetHeight;
+            resultEl.style.animation = 'fadeSlideUp 0.6s ease-out';
+            playSuccess();
+            // Eliminate this item
+            rouletteAvailable.splice(localWinIdx, 1);
+            // Reset rotation so redraw works cleanly
+            svg.style.transition = 'none';
+            svg.dataset.rotation = '0';
+            svg.style.transform = 'rotate(0deg)';
+            // Redraw wheel without this item
+            setTimeout(() => drawRoulette(), 100);
+            // Update button
+            const spinAgain = document.getElementById('spin-again-btn');
+            const spinCenter = document.getElementById('spin-btn');
+            if (rouletteAvailable.length === 0) {
+                if (spinAgain) { spinAgain.innerHTML = '<i class="fa-solid fa-check mr-2"></i> ALL DONE!'; spinAgain.style.pointerEvents = 'none'; }
+                if (spinCenter) { spinCenter.textContent = '✓'; spinCenter.style.pointerEvents = 'none'; }
+            } else {
+                if (spinCenter) { spinCenter.style.pointerEvents = 'auto'; spinCenter.textContent = 'SPIN'; }
+            }
+        }, 3800);
+    }
+
+    // ─── RADAR LOCK (3 ROUNDS) ───
+    const radarRounds = [
+        { target: 'A BRIDGE', answer: 'ON', sentence: '"She is <span class="text-neonRed">ON</span> a bridge."' },
+        { target: 'HYDE PARK', answer: 'IN', sentence: '"She is <span class="text-neonCyan">IN</span> Hyde Park."' },
+        { target: 'THE SHOPS', answer: 'AT', sentence: '"She is <span class="text-yellow-400">AT</span> the shops."' }
+    ];
+    let radarRound = 0;
+
+    function checkRadarMulti(ans, btn) {
+        const round = radarRounds[radarRound];
+        if (ans === round.answer) {
+            btn.classList.add('correct');
+            document.getElementById('radar-target').classList.add('locked');
+            document.getElementById('radar-target').textContent = `${round.answer} ${round.target}`;
+            document.getElementById('radar-speak-text').innerHTML = round.sentence;
+            document.getElementById('radar-speak-area').classList.remove('hidden');
+            document.getElementById('radar-speak-area').classList.add('flex');
+            document.getElementById('radar-speak-area').style.animation = 'none';
+            void document.getElementById('radar-speak-area').offsetHeight;
+            document.getElementById('radar-speak-area').style.animation = 'fadeSlideUp 0.5s ease-out';
+            if (radarRound >= radarRounds.length - 1) {
+                document.getElementById('radar-next-btn').textContent = 'ALL LOCKED ✓';
+                document.getElementById('radar-next-btn').style.pointerEvents = 'none';
+            }
+            playSuccess();
+        } else {
+            btn.classList.add('wrong');
+            playError();
+            setTimeout(() => btn.classList.remove('wrong'), 600);
+        }
+    }
+
+    function nextRadarRound() {
+        if (radarRound >= radarRounds.length - 1) return;
+        radarRound++;
+        const round = radarRounds[radarRound];
+        document.getElementById('radar-target').textContent = round.target;
+        document.getElementById('radar-target').classList.remove('locked');
+        document.getElementById('radar-round-label').textContent = `ROUND ${radarRound + 1} / ${radarRounds.length}`;
+        document.getElementById('radar-speak-area').classList.add('hidden');
+        document.getElementById('radar-speak-area').classList.remove('flex');
+        // Reset buttons
+        ['rbtn-in','rbtn-on','rbtn-at'].forEach(id => {
+            const b = document.getElementById(id);
+            if (b) b.classList.remove('correct','wrong');
+        });
+    }
+
+    // ─── HACKER MESSENGER ───
+    function moveHackerWord(btn, dzId) {
+        const dz = document.getElementById(dzId);
+        if (btn.parentElement === dz) document.getElementById('hack-words').appendChild(btn);
+        else dz.appendChild(btn);
+        checkHack(dz);
+    }
+    function checkHack(dz) {
+        const cur = Array.from(dz.children).map(c => c.innerText).join(' ');
+        if (cur === dz.dataset.target) {
+            dz.style.background = 'rgba(0,255,0,0.08)'; dz.style.borderColor = '#0f0';
+            dz.style.boxShadow = '0 0 25px rgba(0,255,0,0.15)'; playSuccess();
+        } else {
+            dz.style.background = 'rgba(0,10,0,0.5)'; dz.style.borderColor = 'rgba(0,255,0,0.4)'; dz.style.boxShadow = 'none';
+        }
+    }
+
+    // ─── PHONE SIM ───
+    const chatSteps = [
+        { text: "I am AT the shops! So many things to buy! 🛍️", opts: ["Are you IN Hyde Park too?"] },
+        { text: "Yes! I'm IN Hyde Park now. It's beautiful! 🌳", opts: ["What about the bridge?"] },
+        { text: "I'm ON a bridge over the River Thames! Amazing view! 🌉", opts: ["Where next? 🚌"] },
+        { text: "Manchester! By bus! Now! Bye! 👋", opts: [] }
+    ];
+    function sendChat(btn, step) {
+        playBeep(600, 'sine');
+        const mc = document.getElementById('chat-messages');
+        mc.innerHTML += `<div class="bg-neonRed text-white p-4 rounded-2xl rounded-tr-sm self-end max-w-[85%] text-xl font-body">${btn.innerText}</div>`;
+        document.getElementById('chat-options').innerHTML = '';
+        setTimeout(() => {
+            if (step <= chatSteps.length) {
+                const s = chatSteps[step - 1];
+                playBeep(800, 'sine');
+                mc.innerHTML += `<div class="bg-gray-800 text-white p-4 rounded-2xl rounded-tl-sm self-start max-w-[85%] text-xl font-body">${s.text}</div>`;
+                if (s.opts && s.opts.length > 0) {
+                    document.getElementById('chat-options').innerHTML = s.opts.map(o => `<button class="bg-neonRed text-white px-5 py-3 rounded-full font-body text-lg w-full hover:bg-red-600 transition-colors" onclick="sendChat(this,${step+1})">${o}</button>`).join('');
+                }
+                mc.scrollTop = mc.scrollHeight;
+            }
+        }, 900);
+    }
+
+    // Videos are embedded via direct iframes — no API needed
+    window.onload = init;
+    </script>
+</body>
+</html>
